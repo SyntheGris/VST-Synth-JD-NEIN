@@ -80,6 +80,7 @@ public:
     float powerGain = 1.0f;                    /* (the fade when POWER is switched, no click) */
     bool powerDark = false;
     std::atomic<bool> mpeOn{false};            /* MPE: each note its own bend, pressure and slide (saved with the project) */
+    int mpeHeld[17] = {}, mpeRpn[17][2] = {};   /* (MPE detection) */
     std::atomic<bool> paletteShown{true};      /* the palette under the rack shown (false: only the rack), saved with the project */
     static bool lastPalette();
     static void rememberPalette(bool shown);
