@@ -170,6 +170,9 @@ void JnProcessor::setValue(int i, float v)
 /* ------------------------------------------------------------------------------------ MIDI --- */
 void JnProcessor::handleMidi(const juce::MidiMessage &m)
 {
+    /* a learned CC comes first (the fixed CCs below skip it); an MPE note's own CCs stay the note's */
+    if (midiLearn.handle(m, *this, mpeOn && m.getChannel() >= 2))
+        return;
     const int ch = m.getChannel();
     /* MPE switches itself on: the controller's MPE message (RPN 6 on channel 1), or notes held on two member
        channels (2..16) at once */
@@ -460,6 +463,7 @@ void JnProcessor::copyTone(int from, int to)
 void JnProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
     auto state = apvts.copyState();
+    midiLearn.save(state, *this);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     xml->setAttribute("program", program);
     xml->setAttribute("hostProgram", hostProgram);
@@ -490,7 +494,9 @@ void JnProcessor::setStateInformation(const void *data, int size)
     powerOn.store(xml->getBoolAttribute("power", true));
     userWavesFromXml(xml->getChildByName("USERWAVES"));
     if (auto *w = xml->getChildByName("USERWAVES")) xml->removeChildElement(w, true);   /* (not a parameter) */
-    apvts.replaceState(juce::ValueTree::fromXml(*xml));
+    auto mlState = juce::ValueTree::fromXml(*xml);
+    midiLearn.load(mlState, *this);
+    apvts.replaceState(mlState);
 }
 
 juce::AudioProcessorEditor *JnProcessor::createEditor() { return new JnEditor(*this); }
