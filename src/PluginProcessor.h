@@ -54,8 +54,6 @@ public:
     void loadUserPresets();
     void keepLegacyBank();
     int savePreset(const juce::String &name);
-    /* a JD-990's patches from a SysEx file (.syx): each written as a user patch, the first one loaded; how many */
-    int importSyx(const juce::File &file);
     /* USER WAVE: a tone's own wave from a WAV or AIFF (a single cycle up to 4096 samples, else a sample: C4 as
        recorded, looped where the file says, else once); kept in the project and in a WRITE patch */
     struct UserWave { juce::String name; double sr = 44100.0; int ls = 0, le = 0; std::vector<float> data; };

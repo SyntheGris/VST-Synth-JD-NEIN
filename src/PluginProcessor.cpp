@@ -4,7 +4,6 @@
 #include "SwtdPresets.h"
 #include "PluginEditor.h"
 #include "SwtdWelcome.h"
-#include "syx.h"
 #include <cmath>
 #include "SwtdFolder.h"
 
@@ -361,36 +360,6 @@ int JnProcessor::savePreset(const juce::String &name)
             return program;
         }
     return -1;
-}
-
-int JnProcessor::importSyx(const juce::File &file)
-{
-    juce::MemoryBlock data;
-    if (!file.loadFileAsData(data) || data.getSize() == 0) return 0;
-    std::vector<jn_syx_patch_t> got(1 + 7 + 64 + 64);
-    int n = jn_syx_read((const uint8_t *)data.getData(), data.getSize(), got.data(), (int)got.size());
-    if (n <= 0) return 0;
-    auto folder = presetFolder();
-    folder.createDirectory();
-    juce::String first;
-    for (int k = 0; k < n; k++) {
-        auto &g = got[(size_t)k];
-        auto name = juce::String(g.name).trim().toUpperCase().substring(0, 16);
-        juce::XmlElement xml("JDNPATCH");
-        xml.setAttribute("name", name);
-        xml.setAttribute("version", 1);
-        xml.setAttribute("from", file.getFileName() + " " + juce::String(g.where));
-        for (int i = 0; i < JN_NPARAM; i++) xml.setAttribute("p" + juce::String(i), (double)juce::jlimit(0.0f, jn_param_max(i), g.v[i]));
-        /* the file: its name, where it lay in the JD (so two of the same name both stay) */
-        auto fn = juce::File::createLegalFileName(name + " (" + juce::String(g.where) + ")") + ".jdn";
-        xml.writeTo(folder.getChildFile(fn));
-        if (k == 0) first = name;
-    }
-    loadUserPresets();
-    for (size_t i = 0; i < userPresets.size(); i++)
-        if (userPresets[i].name == first) { loadPatch(JN_NPRESETS + (int)i); break; }
-    updateHostDisplay(ChangeDetails().withProgramChanged(true));
-    return n;
 }
 
 /* ------------------------------------------------------------------------------ USER WAVE --- */
