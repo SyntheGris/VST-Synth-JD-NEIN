@@ -846,38 +846,17 @@ static void rememberFolder(const char *key, const juce::File &file)
     pf.saveIfNeeded();
 }
 
-void Panel::chooseSyx()
-{
-    chooser = std::make_unique<juce::FileChooser>("Import JD-990 patches (SysEx)", lastFolder("syxdir"),
-                                                  "*.syx;*.SYX;*.mid;*.bin");
-    chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
-                         [this](const juce::FileChooser &fc) {
-                             auto f = fc.getResult();
-                             if (f.existsAsFile()) { rememberFolder("syxdir", f); importSyx(f); }
-                         });
-}
-
-void Panel::importSyx(const juce::File &f)
-{
-    int n = proc.importSyx(f);
-    message = n > 0 ? "IMPORTED " + juce::String(n) + (n == 1 ? " PATCH" : " PATCHES") : "NO JD-990 PATCH";
-    messageAt = juce::Time::getMillisecondCounter();
-    if (n > 0) setMode(PLAY);
-    lcd.repaint();
-}
-
 static bool isWaveFile(const juce::String &f)
 {
     return f.endsWithIgnoreCase(".wav") || f.endsWithIgnoreCase(".aif") || f.endsWithIgnoreCase(".aiff");
 }
 bool Panel::isInterestedInFileDrag(const juce::StringArray &files)
 {
-    for (auto &f : files) if (f.endsWithIgnoreCase(".syx") || isWaveFile(f)) return true;
+    for (auto &f : files) if (isWaveFile(f)) return true;
     return false;
 }
 void Panel::filesDropped(const juce::StringArray &files, int, int)
 {
-    for (auto &f : files) if (f.endsWithIgnoreCase(".syx")) { importSyx(juce::File(f)); return; }
     for (auto &f : files) if (isWaveFile(f)) { loadUserWave(juce::File(f)); return; }   /* (a wave: the edited tone's USER WAVE) */
 }
 
@@ -986,10 +965,10 @@ void Panel::build()
         text(x, 290, modes[m], 11.0f);
     }
     {
-        {   /* SysEx import: a plain key (a .syx can also be dropped on the panel) */
-            auto *ib = button("IMPORT SYX", 1300, 332, 110, 30, [this] { chooseSyx(); });
-            ib->cap = "IMPORT";
-            text(1300, 290, "SYSEX", 11.0f);
+        {   /* MPE on or off (lit while on) */
+            auto *mb = button("MPE", 1300, 332, 110, 30, [this] { proc.mpeOn = !proc.mpeOn.load(); });
+            withLed(mb, [this] { return proc.mpeOn.load() ? 1.0f : 0.0f; });
+            text(1300, 290, "MPE", 11.0f);
         }
         auto *b = button("WRITE", 1000, 332, 74, 30, [this] { startWrite(); });
         withLed(b, [this] { return nameEntry && nameEntry->isVisible() ? (std::fmod(juce::Time::getMillisecondCounter() * 0.004, 1.0) < 0.5 ? 1.0f : 0.0f) : 0.0f; });
